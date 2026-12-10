@@ -69,8 +69,3 @@
 ; help
 (with-eval-after-load 'viper (add-to-list 'viper-vi-state-mode-list 'help-mode) (setq viper-emacs-state-mode-list (delq 'help-mode viper-emacs-state-mode-list)))
 
-
-; mikan
-(customize-set-variable 'agda2-program-name "mikan")
-(load-file (let ((coding-system-for-read 'utf-8))
-  (shell-command-to-string "mikan --emacs-mode locate")))
