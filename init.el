@@ -1,5 +1,6 @@
 ;;; -*- lexical-binding: t; -*-
 (menu-bar-mode -1)
+(setq-default mode-line-format nil)
 (tool-bar-mode -1)
 (scroll-bar-mode -1)
 (setq inhibit-startup-screen t)
@@ -7,6 +8,7 @@
 (setq inhibit-startup-echo-area-message (user-login-name))
 (set-fringe-mode 0)
 (load-theme 'modus-vivendi t)
+(set-face-attribute 'default nil :font "Noto Sans Mono CJK SC" :height 180)
 (set-face-attribute 'line-number nil :background "#000000")
 (blink-cursor-mode -1)
 (global-hl-line-mode t)
