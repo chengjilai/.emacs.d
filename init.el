@@ -7,15 +7,29 @@
 (setq inhibit-startup-echo-area-message (user-login-name))
 (set-fringe-mode 0)
 (load-theme 'modus-vivendi t)
-(global-display-line-numbers-mode 1)
 (set-face-attribute 'line-number nil :background "#000000")
 (blink-cursor-mode -1)
 (global-hl-line-mode t)
 (global-visual-line-mode 1)
+(fido-vertical-mode 1)
+(global-completion-preview-mode 1)
+(electric-pair-mode 1)
+(electric-indent-mode 1)
 (which-key-mode 1)
 (setq scroll-conservatively most-positive-fixnum)
 (setq auto-save-default nil)
 (setq completion-styles '(flex basic))
+
+(global-display-line-numbers-mode 1)
+(define-advice display-line-numbers--turn-on (:around (orig) skip-special-modes)
+  (unless (derived-mode-p 'xwidget-webkit-mode 'doc-view-mode)
+    (funcall orig)))
+
+; xwidget-webkit-mode
+(define-advice xwidget-webkit-scroll-up-line (:around (orig &optional n) bigger)
+  (funcall orig (* (or n 1) 3)))
+(define-advice xwidget-webkit-scroll-down-line (:around (orig &optional n) bigger)
+  (funcall orig (* (or n 1) 3)))
 
 ; doc-view-mode
 (setq doc-view-continuous t)
@@ -24,4 +38,34 @@
 ; slime
 (setq inferior-lisp-program "sbcl")
 (require 'slime-autoloads)
-(slime-setup '(slime-fancy))
+
+; racket
+(require 'racket-mode-autoloads)
+
+; gnus
+(setq user-full-name "成继来")
+(setq user-mail-address "chengjilai@sjtu.edu.cn")
+(setq gnus-select-method
+      '(nnimap "sjtu"
+               (nnimap-address "mail.sjtu.edu.cn")
+               (nnimap-server-port 993)
+               (nnimap-stream ssl)))
+(setq message-send-mail-function 'smtpmail-send-it
+      smtpmail-smtp-server "mail.sjtu.edu.cn"
+      smtpmail-smtp-service 465
+      smtpmail-stream-type 'ssl
+      smtpmail-smtp-user "chengjilai@sjtu.edu.cn")
+(setq gnus-fetch-old-headers t)
+
+; dired
+(setq dired-listing-switches "-alh")
+(with-eval-after-load 'dired
+  (require 'dired-x)
+  ;; Set dired-x global variables here.  For example:
+  ;; (setq dired-x-hands-off-my-keys nil)
+  )
+(add-hook 'dired-mode-hook
+          (lambda ()
+            ;; Set dired-x buffer-local variables here.  For example:
+            ;; (dired-omit-mode 1)
+            ))
