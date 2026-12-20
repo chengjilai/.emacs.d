@@ -59,13 +59,3 @@
 
 ; dired
 (setq dired-listing-switches "-alh")
-(with-eval-after-load 'dired
-  (require 'dired-x)
-  ;; Set dired-x global variables here.  For example:
-  ;; (setq dired-x-hands-off-my-keys nil)
-  )
-(add-hook 'dired-mode-hook
-          (lambda ()
-            ;; Set dired-x buffer-local variables here.  For example:
-            ;; (dired-omit-mode 1)
-            ))
