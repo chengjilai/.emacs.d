@@ -67,7 +67,7 @@
 
 ; dired
 (setq dired-listing-switches "-alh")
-; (with-eval-after-load 'dired
-;   (setq dired-x-hands-off-my-keys nil)
-;   (require 'dired-x)
-;   )
+(with-eval-after-load 'dired
+  (setq dired-x-hands-off-my-keys nil)
+  (require 'dired-x)
+  )
