@@ -23,6 +23,7 @@
 (electric-pair-mode 1)
 (electric-indent-mode 1)
 (which-key-mode 1)
+(setq which-key-idle-delay 0)
 (setq scroll-conservatively most-positive-fixnum)
 (setq auto-save-default nil)
 (setq completion-styles '(flex basic))
