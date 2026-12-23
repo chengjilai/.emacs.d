@@ -13,6 +13,11 @@
 (blink-cursor-mode -1)
 (global-hl-line-mode t)
 (global-visual-line-mode 1)
+(setq window-divider-default-places t
+      window-divider-default-right-width 1
+      window-divider-default-bottom-width 1)
+(set-face-foreground 'window-divider "#ffffff")
+(window-divider-mode 1)
 (fido-vertical-mode 1)
 (global-completion-preview-mode 1)
 (electric-pair-mode 1)
@@ -59,5 +64,10 @@
       smtpmail-smtp-user "chengjilai@sjtu.edu.cn")
 (setq gnus-fetch-old-headers t)
 
+
 ; dired
 (setq dired-listing-switches "-alh")
+; (with-eval-after-load 'dired
+;   (setq dired-x-hands-off-my-keys nil)
+;   (require 'dired-x)
+;   )
