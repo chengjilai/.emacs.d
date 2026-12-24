@@ -1,4 +1,5 @@
 ;;; -*- lexical-binding: t; -*-
+(global-set-key [down-mouse-1] #'ignore)
 (menu-bar-mode -1)
 (setq-default mode-line-format nil)
 (tool-bar-mode -1)
