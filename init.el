@@ -46,10 +46,8 @@
 
 ;; slime
 (setq inferior-lisp-program "sbcl")
-(require 'slime-autoloads)
 
 ;; racket
-(require 'racket-mode-autoloads)
 
 ;; gnus
 (setq user-full-name "成继来")
