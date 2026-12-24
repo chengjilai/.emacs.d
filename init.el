@@ -34,24 +34,24 @@
   (unless (derived-mode-p 'xwidget-webkit-mode 'doc-view-mode)
     (funcall orig)))
 
-; xwidget-webkit-mode
+;; xwidget-webkit-mode
 (define-advice xwidget-webkit-scroll-up-line (:around (orig &optional n) bigger)
   (funcall orig (* (or n 1) 3)))
 (define-advice xwidget-webkit-scroll-down-line (:around (orig &optional n) bigger)
   (funcall orig (* (or n 1) 3)))
 
-; doc-view-mode
+;; doc-view-mode
 (setq doc-view-continuous t)
 (setq doc-view-pdfdraw-program "mutool")
 
-; slime
+;; slime
 (setq inferior-lisp-program "sbcl")
 (require 'slime-autoloads)
 
-; racket
+;; racket
 (require 'racket-mode-autoloads)
 
-; gnus
+;; gnus
 (setq user-full-name "成继来")
 (setq user-mail-address "chengjilai@sjtu.edu.cn")
 (setq gnus-select-method
@@ -67,9 +67,45 @@
 (setq gnus-fetch-old-headers t)
 
 
-; dired
+;; dired
 (setq dired-listing-switches "-alh")
 (with-eval-after-load 'dired
   (setq dired-x-hands-off-my-keys nil)
   (require 'dired-x)
   )
+
+;; flake
+(require 'project)
+(add-to-list 'project-vc-extra-root-markers "flake.nix")
+(defvar flake-environment-cache (make-hash-table :test #'equal))
+(defun flake-env (root)
+  (or (gethash root flake-environment-cache)
+      (puthash
+       root
+       (let ((default-directory root)
+             (process-environment (default-value 'process-environment))
+             (exec-path (default-value 'exec-path))
+             (coding-system-for-read 'no-conversion))
+         (with-temp-buffer
+           (setq default-directory root)
+	   (when (zerop (call-process "nix" nil t nil
+				      "develop" "-c" "env" "-0"))
+	     (split-string (buffer-string) "\0" t))))
+       flake-environment-cache)))
+(defun activate-flake-environment ()
+  (when-let* ((project (project-current))
+         (root (expand-file-name (project-root project))))
+    (when root
+      (setq-local process-environment
+                  (copy-sequence (flake-env root)))
+      (setq-local exec-path
+                  (append (parse-colon-path (getenv "PATH"))
+                          (list exec-directory)))
+      (when (derived-mode-p 'eshell-mode)
+        (if (fboundp 'eshell-set-path)
+            (eshell-set-path (getenv "PATH"))
+          (setq-local eshell-path-env (getenv "PATH")))))))
+
+(add-hook 'find-file-hook #'activate-flake-environment)
+(add-hook 'eshell-mode-hook #'activate-flake-environment)
+(add-hook 'comint-mode-hook #'activate-flake-environment)
