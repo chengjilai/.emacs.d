@@ -85,33 +85,26 @@
 (require 'project)
 (add-to-list 'project-vc-extra-root-markers "flake.nix")
 (defvar flake-environment-cache (make-hash-table :test #'equal))
-(defun flake-env (root)
+(defun flake-environment (root)
   (or (gethash root flake-environment-cache)
       (puthash
        root
-       (let ((default-directory root)
-             (process-environment (default-value 'process-environment))
-             (exec-path (default-value 'exec-path))
-             (coding-system-for-read 'no-conversion))
-         (with-temp-buffer
-           (setq default-directory root)
-	   (when (zerop (call-process "nix" nil t nil
-				      "develop" "-c" "env" "-0"))
+       (with-temp-buffer
+	 (let ((process-environment (default-value 'process-environment))
+               (exec-path (default-value 'exec-path))
+               (default-directory root))
+	   (when (zerop (call-process "nix" nil t nil "develop" "-c" "env" "-0"))
 	     (split-string (buffer-string) "\0" t))))
        flake-environment-cache)))
 (defun activate-flake-environment ()
-  (when-let* ((project (project-current))
-         (root (expand-file-name (project-root project))))
-    (when root
-      (setq-local process-environment
-                  (copy-sequence (flake-env root)))
-      (setq-local exec-path
-                  (append (parse-colon-path (getenv "PATH"))
-                          (list exec-directory)))
-      (when (derived-mode-p 'eshell-mode)
-        (if (fboundp 'eshell-set-path)
-            (eshell-set-path (getenv "PATH"))
-          (setq-local eshell-path-env (getenv "PATH")))))))
+  (when-let* ((project-name (project-current)) (root (expand-file-name (project-root project-name))))
+    (setq-local process-environment
+                (copy-sequence (flake-environment root)))
+    (setq-local exec-path
+                (append (parse-colon-path (getenv "PATH"))
+                        (list exec-directory)))
+    (when (derived-mode-p 'eshell-mode)
+      (eshell-set-path (getenv "PATH")))))
 
 (add-hook 'find-file-hook #'activate-flake-environment)
 (add-hook 'eshell-mode-hook #'activate-flake-environment)
