@@ -27,6 +27,7 @@
 (global-completion-preview-mode 1)
 (setopt completion-eager-display t)
 (setopt completion-eager-update t)
+(setopt eldoc-help-at-pt t)
 (electric-pair-mode 1)
 (electric-indent-mode 1)
 (which-key-mode 1)
