@@ -1,5 +1,6 @@
 ;;; -*- lexical-binding: t; -*-
 (setq resize-mini-windows t)
+(setq mouse-1-click-follows-link nil)
 (global-set-key [down-mouse-1] #'ignore)
 (global-set-key [mouse-1] #'ignore)
 (global-set-key [mouse-2] #'ignore)
@@ -24,6 +25,8 @@
 (window-divider-mode 1)
 (fido-vertical-mode 1)
 (global-completion-preview-mode 1)
+(setopt completion-eager-display t)
+(setopt completion-eager-update t)
 (electric-pair-mode 1)
 (electric-indent-mode 1)
 (which-key-mode 1)
