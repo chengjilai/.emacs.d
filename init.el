@@ -1,5 +1,8 @@
 ;;; -*- lexical-binding: t; -*-
+(setq resize-mini-windows t)
 (global-set-key [down-mouse-1] #'ignore)
+(global-set-key [mouse-1] #'ignore)
+(global-set-key [mouse-2] #'ignore)
 (menu-bar-mode -1)
 (setq-default mode-line-format nil)
 (tool-bar-mode -1)
@@ -28,6 +31,8 @@
 (setq scroll-conservatively most-positive-fixnum)
 (setq auto-save-default nil)
 (setq completion-styles '(flex basic))
+(setopt gdb-many-windows t)
+
 
 (global-display-line-numbers-mode 1)
 (define-advice display-line-numbers--turn-on (:around (orig) skip-special-modes)
