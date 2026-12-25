@@ -27,6 +27,9 @@
 (global-completion-preview-mode 1)
 (setopt completion-eager-display t)
 (setopt completion-eager-update t)
+(setopt completions-sort 'historical)
+(setq completions-format "one-column")
+(setq minibuffer-visible-completions t)
 (setopt eldoc-help-at-pt t)
 (electric-pair-mode 1)
 (electric-indent-mode 1)
@@ -36,7 +39,7 @@
 (setq auto-save-default nil)
 (setq completion-styles '(flex basic))
 (setopt gdb-many-windows t)
-
+(setq elisp-fontify-semantically t)
 
 (global-display-line-numbers-mode 1)
 (define-advice display-line-numbers--turn-on (:around (orig) skip-special-modes)
@@ -85,21 +88,19 @@
 (require 'project)
 (add-to-list 'project-vc-extra-root-markers "flake.nix")
 (defvar flake-environment-cache (make-hash-table :test #'equal))
-(defun flake-environment (root)
-  (or (gethash root flake-environment-cache)
+(defun flake-environment (project)
+  (or (gethash project flake-environment-cache)
       (puthash
-       root
+       project
        (with-temp-buffer
-	 (let ((process-environment (default-value 'process-environment))
-               (exec-path (default-value 'exec-path))
-               (default-directory root))
+	 (let ((default-directory (project-root project)))
 	   (when (zerop (call-process "nix" nil t nil "develop" "-c" "env" "-0"))
 	     (split-string (buffer-string) "\0" t))))
        flake-environment-cache)))
 (defun activate-flake-environment ()
-  (when-let* ((project-name (project-current)) (root (expand-file-name (project-root project-name))))
+  (when-let* ((project (project-current)))
     (setq-local process-environment
-                (copy-sequence (flake-environment root)))
+                (copy-sequence (flake-environment project)))
     (setq-local exec-path
                 (append (parse-colon-path (getenv "PATH"))
                         (list exec-directory)))
