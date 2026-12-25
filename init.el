@@ -84,6 +84,9 @@
   (require 'dired-x)
   )
 
+;; java
+(add-hook 'java-mode-hook #'eglot-ensure)
+
 ;; flake
 (require 'project)
 (add-to-list 'project-vc-extra-root-markers "flake.nix")
@@ -111,13 +114,13 @@
   ;; This runs in the CIDER documentation buffer.
   (let* ((env (flake-environment (project-current)))
          (buf (funcall orig-fn url)))
-      (with-current-buffer buf
-        (setq-local process-environment
-                    (copy-sequence env))
-        (setq-local exec-path
-                    (append
-                     (parse-colon-path (getenv "PATH"))
-                     (list exec-directory))))
+    (with-current-buffer buf
+      (setq-local process-environment
+                  (copy-sequence env))
+      (setq-local exec-path
+                  (append
+                   (parse-colon-path (getenv "PATH"))
+                   (list exec-directory))))
 
     buf))
 (with-eval-after-load 'cider-common
@@ -126,3 +129,102 @@
 (add-hook 'find-file-hook #'activate-flake-environment)
 (add-hook 'eshell-mode-hook #'activate-flake-environment)
 (add-hook 'comint-mode-hook #'activate-flake-environment)
+
+
+(setq-default eglot-workspace-configuration
+              (lambda (_server)
+                (let ((home (getenv "JAVA_HOME")))
+                  `(:java
+                    (:configuration
+                     (:runtimes
+                      [(:name "JavaSE-27"
+                              :path ,home
+                              :default t)]))))))
+
+
+(with-eval-after-load 'eglot
+  (setf (alist-get '(java-mode java-ts-mode)
+                   eglot-server-programs
+                   nil nil #'equal)
+        '("jdtls"
+          :initializationOptions
+          (:extendedClientCapabilities
+           (:classFileContentsSupport t)))))
+
+(defun my-jdt-uri-basename (uri)
+  (let ((path (car (split-string uri "[?]"))))
+    (if (string-match "[^/]+\\'" path)
+        (match-string 0 path)
+      "Source.java")))
+
+(require 'cl-lib)
+
+(defun my-jdt-uri-handler (operation &rest args)
+  (let ((uri (car args)))
+    (cond
+     ((eq operation 'file-remote-p) nil)
+     ((memq operation '(file-exists-p file-readable-p)) t)
+
+     ((eq operation 'file-name-directory)
+      (let ((end (string-match "/[^/]*\\'" uri)))
+	(if end
+	    (substring uri 0 (1+ end))
+	  "jdt://contents/")))
+
+     ((eq operation 'file-name-nondirectory)
+      (my-jdt-uri-basename uri))
+     ((memq operation
+            '(expand-file-name abbreviate-file-name
+			       substitute-in-file-name file-truename))
+      uri)
+
+     ((eq operation 'get-file-buffer)
+      (or
+       (cl-find-if
+	(lambda (buf)
+	  (equal (buffer-local-value 'buffer-file-name buf) uri))
+	(buffer-list))
+       (let* ((result
+               (jsonrpc-request
+		(eglot--current-server-or-lose)
+		:workspace/textDocumentContent
+		(list :uri uri)))
+              (content
+               (if (stringp result)
+		   result
+		 (plist-get result :text)))
+              (buffer
+               (let ((uniquify-buffer-name-style nil))
+		 (create-file-buffer uri))))
+	 (unless (stringp content)
+	   (error "JDTLS returned no text content for %s: %S"
+		  uri result))
+	 (with-current-buffer buffer
+	   (insert content)
+	   (setq buffer-file-name uri
+		 buffer-read-only t)
+	   (set-buffer-modified-p nil)
+	   (goto-char (point-min))
+	   (if (fboundp 'java-ts-mode)
+               (java-ts-mode)
+             (java-mode)))
+	 buffer)))
+
+     (t
+      (let ((inhibit-file-name-handlers
+             (cons 'my-jdt-uri-handler
+                   (and (eq inhibit-file-name-operation operation)
+                        inhibit-file-name-handlers)))
+            (inhibit-file-name-operation operation))
+        (apply operation args))))))
+
+
+
+(setq file-name-handler-alist
+      (cl-remove-if
+       (lambda (entry)
+         (eq (cdr entry) #'my-jdt-uri-handler))
+       file-name-handler-alist))
+
+(add-to-list 'file-name-handler-alist
+             '("\\`jdt://" . my-jdt-uri-handler))
