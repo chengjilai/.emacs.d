@@ -83,7 +83,7 @@
   (setq dired-x-hands-off-my-keys nil)
   (require 'dired-x)
   )
-
+			
 ;; flake
 (require 'project)
 (add-to-list 'project-vc-extra-root-markers "flake.nix")
@@ -97,6 +97,10 @@
 	   (when (zerop (call-process "nix" nil t nil "develop" "-c" "env" "-0"))
 	     (split-string (buffer-string) "\0" t))))
        flake-environment-cache)))
+
+;; mikan
+(customize-set-variable 'agda2-program-name "mikan")
+
 (defun activate-flake-environment ()
   (when-let* ((project (project-current)))
     (setq-local process-environment
@@ -104,8 +108,33 @@
     (setq-local exec-path
                 (append (parse-colon-path (getenv "PATH"))
                         (list exec-directory)))
+    (when-let* ((mikan (executable-find "mikan")))
+      (let ((file (with-temp-buffer (call-process mikan nil t nil "--emacs-mode" "locate") (buffer-string))))
+	(add-to-list 'load-path (file-name-directory file))
+	(require 'agda2)))
     (when (derived-mode-p 'eshell-mode)
       (eshell-set-path (getenv "PATH")))))
+
+(defun activate-flake-before-auto-mode ()
+  (when (and buffer-file-name
+             (string-match-p "\\.\\(?:agda\\|lagda\\)\\'"
+                             buffer-file-name))
+    (when-let* ((project (project-current)))
+      (let* ((process-environment (flake-environment project))
+             (exec-path (append (parse-colon-path (getenv "PATH"))
+                                (list exec-directory)))
+             (mikan (executable-find "mikan")))
+        (let ((file (with-temp-buffer
+                      (call-process mikan nil t nil "--emacs-mode" "locate")
+                      (buffer-string))))
+          (add-to-list 'load-path (file-name-directory file))
+          (require 'agda2)
+          (add-hook 'agda2-mode-hook #'activate-flake-environment))))))
+
+
+(advice-add 'set-auto-mode :before
+            #'activate-flake-before-auto-mode)
+
 
 (add-hook 'find-file-hook #'activate-flake-environment)
 (add-hook 'eshell-mode-hook #'activate-flake-environment)
