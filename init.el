@@ -107,6 +107,21 @@
     (when (derived-mode-p 'eshell-mode)
       (eshell-set-path (getenv "PATH")))))
 
+(defun flake-environment-cider-find-file-with (orig-fn url)
+  (let* ((env (flake-environment (project-current)))
+         (buf (funcall orig-fn url)))
+      (with-current-buffer buf
+        (setq-local process-environment
+                    (copy-sequence env))
+        (setq-local exec-path
+                    (append
+                     (parse-colon-path (getenv "PATH"))
+                     (list exec-directory))))
+
+    buf))
+(with-eval-after-load 'cider-common
+  (advice-add 'cider-find-file :around
+              #'flake-environment-cider-find-file-with))
 (add-hook 'find-file-hook #'activate-flake-environment)
 (add-hook 'eshell-mode-hook #'activate-flake-environment)
 (add-hook 'comint-mode-hook #'activate-flake-environment)
