@@ -56,9 +56,6 @@
 (setq doc-view-continuous t)
 (setq doc-view-pdfdraw-program "mutool")
 
-;; slime
-(setq inferior-lisp-program "sbcl")
-
 ;; racket
 
 ;; gnus
@@ -115,19 +112,26 @@
                         (list exec-directory)))
     (when-let* ((mikan (executable-find "mikan")))
       (let  ((file (with-temp-buffer
-                    (call-process mikan nil t nil
-                                  "--emacs-mode" "locate")
-                    (buffer-string))))
+                     (call-process mikan nil t nil
+                                   "--emacs-mode" "locate")
+                     (buffer-string))))
         (add-to-list 'load-path (file-name-directory file))
         (require 'agda2)))))
 
 
-(advice-add 'after-find-file :before
-            #'activate-flake-environment)
+(advice-add 'set-auto-mode :before #'activate-flake-environment) ; cider-find-file calls set-auto-mode, does not call after-find-file, before there is a mode, find agda2 mode
+
+;; eshell
+(advice-add 'eshell-mode :before #'activate-flake-environment) 
+
+
 (add-hook 'eshell-mode-hook
           (lambda ()
             (eshell-set-path (getenv "PATH"))))
-(add-hook 'comint-mode-hook #'activate-flake-environment)
+
+;; slime
+(setq inferior-lisp-program "sbcl")
+(add-hook 'comint-mode-hook #'activate-flake-environment) ; slime calls this, eshell does not call this
 
 
 
