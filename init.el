@@ -83,7 +83,11 @@
   (setq dired-x-hands-off-my-keys nil)
   (require 'dired-x)
   )
-			
+
+;; magit
+(with-eval-after-load 'magit
+  (require 'forge))
+
 ;; flake
 (require 'project)
 (add-to-list 'project-vc-extra-root-markers "flake.nix")
