@@ -119,25 +119,10 @@
     (when (derived-mode-p 'eshell-mode)
       (eshell-set-path (getenv "PATH")))))
 
-(defun activate-flake-before-auto-mode ()
-  (when (and buffer-file-name
-             (string-match-p "\\.\\(?:agda\\|lagda\\)\\'"
-                             buffer-file-name))
-    (when-let* ((project (project-current)))
-      (let* ((process-environment (flake-environment project))
-             (exec-path (append (parse-colon-path (getenv "PATH"))
-                                (list exec-directory)))
-             (mikan (executable-find "mikan")))
-        (let ((file (with-temp-buffer
-                      (call-process mikan nil t nil "--emacs-mode" "locate")
-                      (buffer-string))))
-          (add-to-list 'load-path (file-name-directory file))
-          (require 'agda2)
-          (add-hook 'agda2-mode-hook #'activate-flake-environment))))))
 
 
 (advice-add 'set-auto-mode :before
-            #'activate-flake-before-auto-mode)
+            #'activate-flake-environment)
 
 
 (add-hook 'find-file-hook #'activate-flake-environment)
