@@ -97,26 +97,25 @@
        project
        (with-temp-buffer
 	 (let ((default-directory (project-root project)))
-	   (when (zerop (call-process "nix" nil t nil "develop" "-c" "env" "-0"))
-	     (split-string (buffer-string) "\0" t))))
+	   (if (zerop (call-process "nix" nil t nil "develop" "-c" "env" "-0"))
+	       (split-string (buffer-string) "\0" t)
+             process-environment)))
        flake-environment-cache)))
 
 ;; mikan
 (customize-set-variable 'agda2-program-name "mikan")
 (defun activate-flake-environment (&rest _args)
-  (when-let* ((environment (flake-environment (project-current t))))
-    (setq-local process-environment
-                (copy-sequence environment))
-    (setq-local exec-path
-                (append (parse-colon-path (getenv "PATH"))
-                        (list exec-directory)))
-    (when-let* ((mikan (executable-find "mikan")))
-      (let  ((file (with-temp-buffer
-                     (call-process mikan nil t nil
-                                   "--emacs-mode" "locate")
-                     (buffer-string))))
-        (add-to-list 'load-path (file-name-directory file))
-        (require 'agda2)))))
+  (setq-local process-environment
+              (copy-sequence  (flake-environment (project-current t))))
+  (setq-local exec-path
+              (append (parse-colon-path (getenv "PATH"))
+                      (list exec-directory)))
+  (when-let* ((mikan (executable-find "mikan")))
+    (let  ((file (with-temp-buffer
+                   (call-process mikan nil t nil "--emacs-mode" "locate")
+                   (buffer-string))))
+      (add-to-list 'load-path (file-name-directory file))
+      (require 'agda2))))
 
 
 (advice-add 'set-auto-mode :before #'activate-flake-environment) ; cider-find-file calls set-auto-mode, does not call after-find-file, before there is a mode, find agda2 mode
