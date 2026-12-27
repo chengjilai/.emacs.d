@@ -104,9 +104,9 @@
 ;; mikan
 (customize-set-variable 'agda2-program-name "mikan")
 (defun activate-flake-environment (&rest _args)
-  (when-let* ((project (project-current t)))
+  (when-let* ((environment (flake-environment (project-current t))))
     (setq-local process-environment
-                (copy-sequence (flake-environment project)))
+                (copy-sequence environment))
     (setq-local exec-path
                 (append (parse-colon-path (getenv "PATH"))
                         (list exec-directory)))
@@ -123,8 +123,6 @@
 
 ;; eshell
 (advice-add 'eshell-mode :before #'activate-flake-environment) 
-
-
 (add-hook 'eshell-mode-hook
           (lambda ()
             (eshell-set-path (getenv "PATH"))))
