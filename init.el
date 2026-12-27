@@ -40,7 +40,8 @@
 (setq completion-styles '(flex basic))
 (setopt gdb-many-windows t)
 (setq elisp-fontify-semantically t)
-
+(setq dictionary-server "dict.dyslexicfish.net")
+(setq dictionary-default-dictionary "freedict:fra-eng")
 (global-display-line-numbers-mode 1)
 (define-advice display-line-numbers--turn-on (:around (orig) skip-special-modes)
   (unless (derived-mode-p 'xwidget-webkit-mode 'doc-view-mode)
