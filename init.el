@@ -126,10 +126,15 @@
 (add-hook 'eshell-mode-hook
           (lambda ()
             (eshell-set-path (getenv "PATH"))))
+(add-hook 'eshell-directory-change-hook
+          (lambda ()
+            (activate-flake-environment)
+            (eshell-set-path (getenv "PATH"))))
 
 ;; slime
 (setq inferior-lisp-program "sbcl")
 (add-hook 'comint-mode-hook #'activate-flake-environment) ; slime calls this, eshell does not call this
+
 
 
 
