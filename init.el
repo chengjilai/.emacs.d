@@ -86,55 +86,7 @@
 (with-eval-after-load 'magit
   (require 'forge))
 
-;; flake
-(put 'process-environment 'permanent-local t)
-(put 'exec-path 'permanent-local t)
-(require 'project)
-(add-to-list 'project-vc-extra-root-markers "flake.nix")
-(defvar flake-environment-cache (make-hash-table :test #'equal))
-(defun flake-environment (project)
-  (or (gethash project flake-environment-cache)
-      (puthash
-       project
-       (with-temp-buffer
-	 (let ((default-directory (project-root project)))
-	   (if (zerop (call-process "nix" nil t nil "develop" "-c" "env" "-0"))
-	       (split-string (buffer-string) "\0" t)
-             process-environment)))
-       flake-environment-cache)))
 
-;; mikan
 (customize-set-variable 'agda2-program-name "mikan")
-(defun activate-flake-environment (&rest _args)
-  (setq-local process-environment
-              (copy-sequence  (flake-environment (project-current t))))
-  (setq-local exec-path
-              (append (parse-colon-path (getenv "PATH"))
-                      (list exec-directory)))
-  (when-let* ((mikan (executable-find "mikan")))
-    (let  ((file (with-temp-buffer
-                   (call-process mikan nil t nil "--emacs-mode" "locate")
-                   (buffer-string))))
-      (add-to-list 'load-path (file-name-directory file))
-      (require 'agda2))))
-
-
-(advice-add 'set-auto-mode :before #'activate-flake-environment) ; cider-find-file calls set-auto-mode, does not call after-find-file, before there is a mode, find agda2 mode
-
-;; eshell
-(advice-add 'eshell-mode :before #'activate-flake-environment) 
-(add-hook 'eshell-mode-hook
-          (lambda ()
-            (eshell-set-path (getenv "PATH"))))
-(add-hook 'eshell-directory-change-hook
-          (lambda ()
-            (activate-flake-environment)
-            (eshell-set-path (getenv "PATH"))))
-
-;; slime
-(setq inferior-lisp-program "sbcl")
-(add-hook 'comint-mode-hook #'activate-flake-environment) ; slime calls this, eshell does not call this
-
-
-
-
+(load-file (let ((coding-system-for-read 'utf-8))
+  (shell-command-to-string "mikan --emacs-mode locate")))
