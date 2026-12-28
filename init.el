@@ -57,7 +57,6 @@
 (setq doc-view-continuous t)
 (setq doc-view-pdfdraw-program "mutool")
 
-;; racket
 
 ;; gnus
 (setq user-full-name "成继来")
@@ -102,24 +101,28 @@
 	       (split-string (buffer-string) "\0" t)
              process-environment)))
        flake-environment-cache)))
-
-;; mikan
-(customize-set-variable 'agda2-program-name "mikan")
 (defun activate-flake-environment (&rest _args)
   (setq-local process-environment
               (copy-sequence  (flake-environment (project-current t))))
   (setq-local exec-path
               (append (parse-colon-path (getenv "PATH"))
-                      (list exec-directory)))
-  (when-let* ((mikan (executable-find "mikan")))
-    (let  ((file (with-temp-buffer
-                   (call-process mikan nil t nil "--emacs-mode" "locate")
-                   (buffer-string))))
-      (add-to-list 'load-path (file-name-directory file))
-      (require 'agda2))))
+                      (list exec-directory))))
 
 
-(advice-add 'set-auto-mode :before #'activate-flake-environment) ; cider-find-file calls set-auto-mode, does not call after-find-file, before there is a mode, find agda2 mode
+;; mikan
+(customize-set-variable 'agda2-program-name "mikan")
+
+;; cider-find-file calls set-auto-mode, does not call after-find-file
+;; before there is a mode, find agda2 mode
+(advice-add 'set-auto-mode :before
+  (lambda ()
+    (activate-flake-environment)
+    (when-let* ((mikan (executable-find "mikan")))
+      (let ((file (with-temp-buffer
+                    (call-process mikan nil t nil "--emacs-mode" "locate")
+                    (buffer-string))))
+        (add-to-list 'load-path (file-name-directory file))
+        (require 'agda2)))))
 
 ;; eshell
 (advice-add 'eshell-mode :before #'activate-flake-environment) 
@@ -134,7 +137,3 @@
 ;; slime
 (setq inferior-lisp-program "sbcl")
 (add-hook 'comint-mode-hook #'activate-flake-environment) ; slime calls this, eshell does not call this
-
-
-
-
