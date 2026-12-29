@@ -47,16 +47,26 @@
   (unless (derived-mode-p 'xwidget-webkit-mode 'doc-view-mode 'image-mode)
     (funcall orig)))
 
+;; image-mode
+(add-hook 'image-mode-hook
+          (lambda ()
+            (hl-line-mode 'toggle)))
+
 ;; xwidget-webkit-mode
 (define-advice xwidget-webkit-scroll-up-line (:around (orig &optional n) bigger)
   (funcall orig (* (or n 1) 3)))
 (define-advice xwidget-webkit-scroll-down-line (:around (orig &optional n) bigger)
   (funcall orig (* (or n 1) 3)))
+(add-hook 'xwidget-webkit-mode-hook
+          (lambda ()
+            (hl-lie-mode 'toggle)))
 
 ;; doc-view-mode
 (setq doc-view-continuous t)
 (setq doc-view-pdfdraw-program "mutool")
-
+(add-hook 'doc-view-mode-hook
+          (lambda ()
+            (hl-line-mode 'toggle)))
 
 ;; gnus
 (setq user-full-name "成继来")
