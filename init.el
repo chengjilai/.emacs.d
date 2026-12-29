@@ -44,7 +44,7 @@
 (setq dictionary-default-dictionary "freedict:fra-eng")
 (global-display-line-numbers-mode 1)
 (define-advice display-line-numbers--turn-on (:around (orig) skip-special-modes)
-  (unless (derived-mode-p 'xwidget-webkit-mode 'doc-view-mode)
+  (unless (derived-mode-p 'xwidget-webkit-mode 'doc-view-mode 'image-mode)
     (funcall orig)))
 
 ;; xwidget-webkit-mode
