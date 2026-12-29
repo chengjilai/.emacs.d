@@ -51,6 +51,12 @@
 (add-hook 'image-mode-hook
           (lambda ()
             (hl-line-mode 'toggle)))
+;; fix: image-crop puts point somewhere incorrect so image-save does not work
+(advice-add 'image-crop--crop-image-update
+            :around
+            (lambda (orig &rest args)
+              (save-excursion
+                (apply orig args))))
 
 ;; xwidget-webkit-mode
 (define-advice xwidget-webkit-scroll-up-line (:around (orig &optional n) bigger)
@@ -59,7 +65,7 @@
   (funcall orig (* (or n 1) 3)))
 (add-hook 'xwidget-webkit-mode-hook
           (lambda ()
-            (hl-lie-mode 'toggle)))
+            (hl-line-mode 'toggle)))
 
 ;; doc-view-mode
 (setq doc-view-continuous t)
