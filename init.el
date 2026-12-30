@@ -89,6 +89,11 @@
       smtpmail-smtp-user "chengjilai@sjtu.edu.cn")
 (setq gnus-fetch-old-headers t)
 
+;; org
+;; (add-to-list 'org-export-backends 'beamer)
+(setq org-export-backends '(ascii beamer html icalendar latex odt))
+
+
 
 ;; dired
 (setq dired-listing-switches "-alh")
@@ -129,19 +134,24 @@
 (customize-set-variable 'agda2-program-name "mikan")
 
 ;; cider-find-file calls set-auto-mode, does not call after-find-file
-;; before there is a mode, find agda2 mode
+;; before there is a mode, find agda2 mode or erlang mode
 (advice-add 'set-auto-mode :before
-  (lambda ()
-    (activate-flake-environment)
-    (when-let* ((mikan (executable-find "mikan")))
-      (let ((file (with-temp-buffer
-                    (call-process mikan nil t nil "--emacs-mode" "locate")
-                    (buffer-string))))
-        (add-to-list 'load-path (file-name-directory file))
-        (require 'agda2)))))
+	    (lambda ()
+	      (activate-flake-environment)
+	      (when-let* ((erl (executable-find "erl")))
+		(add-to-list 'load-path (with-temp-buffer
+					  (call-process erl nil t nil "-noshell" "-eval" "io:format(\"~s\", [code:lib_dir(tools, emacs)]), halt().")
+					  (buffer-string)))
+		(require 'erlang-start))
+	      (when-let* ((mikan (executable-find "mikan")))
+		(let ((file (with-temp-buffer
+			      (call-process mikan nil t nil "--emacs-mode" "locate")
+			      (buffer-string))))
+		  (add-to-list 'load-path (file-name-directory file))
+		  (require 'agda2)))))
 
 ;; eshell
-(advice-add 'eshell-mode :before #'activate-flake-environment) 
+(advice-add 'eshell-mode :before #'activate-flake-environment)
 (add-hook 'eshell-mode-hook
           (lambda ()
             (eshell-set-path (getenv "PATH"))))
