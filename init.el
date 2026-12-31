@@ -122,13 +122,16 @@
 	       (split-string (buffer-string) "\0" t)
              process-environment)))
        flake-environment-cache)))
-(defun activate-flake-environment (&rest _args)
+(defun flake-set-local-environment (&rest _args)
   (setq-local process-environment
               (copy-sequence  (flake-environment (project-current t))))
   (setq-local exec-path
               (append (parse-colon-path (getenv "PATH"))
                       (list exec-directory))))
 
+(defun flake-clear-environment-cache ()
+  (interactive)
+  (remhash (project-read-project) flake-environment-cache))
 
 ;; mikan
 (customize-set-variable 'agda2-program-name "mikan")
@@ -137,7 +140,7 @@
 ;; before there is a mode, find agda2 mode or erlang mode
 (advice-add 'set-auto-mode :before
 	    (lambda ()
-	      (activate-flake-environment)
+	      (flake-set-local-environment)
 	      (when-let* ((erl (executable-find "erl")))
 		(add-to-list 'load-path (with-temp-buffer
 					  (call-process erl nil t nil "-noshell" "-eval" "io:format(\"~s\", [code:lib_dir(tools, emacs)]), halt().")
@@ -151,15 +154,15 @@
 		  (require 'agda2)))))
 
 ;; eshell
-(advice-add 'eshell-mode :before #'activate-flake-environment)
+(advice-add 'eshell-mode :before #'flake-set-local-environment)
 (add-hook 'eshell-mode-hook
           (lambda ()
             (eshell-set-path (getenv "PATH"))))
 (add-hook 'eshell-directory-change-hook
           (lambda ()
-            (activate-flake-environment)
+            (flake-set-local-environment)
             (eshell-set-path (getenv "PATH"))))
 
 ;; slime
 (setq inferior-lisp-program "sbcl")
-(add-hook 'comint-mode-hook #'activate-flake-environment) ; slime calls this, eshell does not call this
+(add-hook 'comint-mode-hook #'flake-set-local-environment) ; slime calls this, eshell does not call this
